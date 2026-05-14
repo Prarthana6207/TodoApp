@@ -34,7 +34,8 @@ function parseDate(value?: string): Date | null {
 
   const numericValue = Number(value);
   if (!Number.isNaN(numericValue)) {
-    const milliseconds = numericValue < 1e12 ? numericValue * 1000 : numericValue;
+    const milliseconds =
+      numericValue < 1e12 ? numericValue * 1000 : numericValue;
     const unixDate = new Date(milliseconds);
     return Number.isNaN(unixDate.getTime()) ? null : unixDate;
   }
@@ -83,7 +84,9 @@ function getTaskTime(item: TodoItem, index: number): string {
 
 const loadFilters = (): FilterState => {
   try {
-    const parsed = JSON.parse(getItem(STORAGE_KEYS.filters) ?? '{}') as FilterState;
+    const parsed = JSON.parse(
+      getItem(STORAGE_KEYS.filters) ?? '{}',
+    ) as FilterState;
     if (
       typeof parsed.all === 'boolean' &&
       typeof parsed.active === 'boolean' &&
@@ -91,8 +94,7 @@ const loadFilters = (): FilterState => {
     ) {
       return parsed;
     }
-  } catch {
-  }
+  } catch {}
   return DEFAULT_FILTERS;
 };
 
@@ -106,10 +108,14 @@ export const useTodoListViewModal = () => {
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [selectedTodo, setSelectedTodo] = useState<TodoItem | null>(null);
   const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
-  const [sortMode, setSortMode] = useState<SortMode>(() => parseSortMode(getItem(STORAGE_KEYS.sortMode)) ?? SortMode.MostRecent);
+  const [sortMode, setSortMode] = useState<SortMode>(
+    () => parseSortMode(getItem(STORAGE_KEYS.sortMode)) ?? SortMode.MostRecent,
+  );
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
   const [filters, setFilters] = useState<FilterState>(() => loadFilters());
-  const [draftFilters, setDraftFilters] = useState<FilterState>(() => loadFilters());
+  const [draftFilters, setDraftFilters] = useState<FilterState>(() =>
+    loadFilters(),
+  );
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const fetchTodos = useCallback(() => {
@@ -129,22 +135,25 @@ export const useTodoListViewModal = () => {
     navigation.navigate({ name: 'addTask', params: {} });
   }, [navigation]);
 
-  const onToggleCompleted = useCallback(async (item: TodoItem) => {
-    // Toggle completion, stamp update time, then refresh list on success.
-    const nextCompleted = !getCompletedValue(item);
-    const updatedAt = Math.floor(Date.now() / 1000);
-    await dispatch(
-      updateTodoThunk({
-        id: item.id,
-        todo: {
-          ...item,
-          completed: nextCompleted,
-          updated_at: updatedAt,
-        },
-        successCb: fetchTodos,
-      }),
-    );
-  }, [dispatch, fetchTodos]);
+  const onToggleCompleted = useCallback(
+    async (item: TodoItem) => {
+      // Toggle completion, stamp update time, then refresh list on success.
+      const nextCompleted = !getCompletedValue(item);
+      const updatedAt = Math.floor(Date.now() / 1000);
+      await dispatch(
+        updateTodoThunk({
+          id: item.id,
+          todo: {
+            ...item,
+            completed: nextCompleted,
+            updated_at: updatedAt,
+          },
+          successCb: fetchTodos,
+        }),
+      );
+    },
+    [dispatch, fetchTodos],
+  );
 
   const onOpenDeleteModal = useCallback((item: TodoItem) => {
     setSelectedTodo(item);
@@ -189,7 +198,9 @@ export const useTodoListViewModal = () => {
       return;
     }
 
-    await dispatch(deleteTodoThunk({ id: selectedTodoId, successCb: fetchTodos }));
+    await dispatch(
+      deleteTodoThunk({ id: selectedTodoId, successCb: fetchTodos }),
+    );
     onCloseDeleteModal();
   }, [dispatch, fetchTodos, onCloseDeleteModal, selectedTodoId]);
 
@@ -197,7 +208,10 @@ export const useTodoListViewModal = () => {
     setDraftFilters(filters);
     setIsFilterModalVisible(true);
   }, [filters]);
-  const onCloseFilterModal = useCallback(() => setIsFilterModalVisible(false), []);
+  const onCloseFilterModal = useCallback(
+    () => setIsFilterModalVisible(false),
+    [],
+  );
 
   const onToggleAllFilter = useCallback(() => {
     // all selected -> clear all, otherwise select all.
@@ -239,6 +253,9 @@ export const useTodoListViewModal = () => {
   }, []);
 
   const onApplyFilter = useCallback(() => {
+    if (!draftFilters.all && !draftFilters.active && !draftFilters.done) {
+      return;
+    }
     setFilters(draftFilters);
     setIsFilterModalVisible(false);
   }, [draftFilters]);
@@ -283,6 +300,8 @@ export const useTodoListViewModal = () => {
   const sortedTodosLengthRef = useRef(0);
   sortedTodosLengthRef.current = sortedTodos.length;
 
+  const [paginationLoading, setPaginationLoading] = useState(false);
+
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
   }, [sortMode, filters, todos.length]);
@@ -293,40 +312,54 @@ export const useTodoListViewModal = () => {
 
   const sections = useMemo(() => {
     // Group currently visible todos by date for SectionList rendering.
-    const grouped = paginatedTodos.reduce<Record<string, TodoSection>>((acc, item) => {
-      const createdDate = parseDate(item.created_at);
-      const baseDate = createdDate || new Date();
-      const key = getDateKey(baseDate);
+    const grouped = paginatedTodos.reduce<Record<string, TodoSection>>(
+      (acc, item) => {
+        const createdDate = parseDate(item.created_at);
+        const baseDate = createdDate || new Date();
+        const key = getDateKey(baseDate);
 
-      if (!acc[key]) {
-        acc[key] = {
-          title: key,
-          dateLabel: formatDateLabel(baseDate),
-          data: [],
-        };
-      }
+        if (!acc[key]) {
+          acc[key] = {
+            title: key,
+            dateLabel: formatDateLabel(baseDate),
+            data: [],
+          };
+        }
 
-      acc[key].data.push(item);
-      return acc;
-    }, {});
+        acc[key].data.push(item);
+        return acc;
+      },
+      {},
+    );
 
     return Object.values(grouped);
   }, [paginatedTodos]);
 
-  const hasMore = visibleCount < sortedTodos.length;
+  const hasMore = paginationLoading || visibleCount < sortedTodos.length;
 
   const onLoadMore = useCallback(() => {
-    setVisibleCount(prev => {
-      const len = sortedTodosLengthRef.current;
-      if (prev >= len) {
-        return prev;
-      }
-      return prev + PAGE_SIZE;
-    });
-  }, []);
+    if (paginationLoading || visibleCount >= sortedTodos.length) return;
+
+    setPaginationLoading(true);
+    const timer = setTimeout(() => {
+      setVisibleCount(prev => {
+        const len = sortedTodosLengthRef.current;
+        if (prev >= len) {
+          setPaginationLoading(false);
+          return prev;
+        }
+        setPaginationLoading(false);
+        return prev + PAGE_SIZE;
+      });
+    }, 2000); // 2 second delay for pagination loader
+
+    return () => clearTimeout(timer);
+  }, [paginationLoading, visibleCount, sortedTodos.length]);
 
   const onToggleSortMode = useCallback(() => {
-    setSortMode(prev => (prev === SortMode.MostRecent ? SortMode.Id : SortMode.MostRecent));
+    setSortMode(prev =>
+      prev === SortMode.MostRecent ? SortMode.Id : SortMode.MostRecent,
+    );
   }, []);
 
   // Label should reflect the mode that will be applied on tap.
@@ -382,5 +415,6 @@ export const useTodoListViewModal = () => {
     isCompleted: getCompletedValue,
     getTaskLabel,
     getTaskTime,
+    paginationLoading,
   };
 };

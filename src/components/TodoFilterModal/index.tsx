@@ -23,6 +23,8 @@ const TodoFilterModal = ({
   onToggleDone,
   onApply,
 }: TodoFilterModalProps) => {
+  const hasAnyFilterSelected = filters.all || filters.active || filters.done;
+
   return (
     <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
@@ -46,7 +48,12 @@ const TodoFilterModal = ({
             </View>
             <Text style={styles.label}>Done</Text>
           </Pressable>
-          <CustomButton title="Apply" onPress={onApply} style={styles.applyButton} />
+          <CustomButton
+            title="Apply"
+            onPress={onApply}
+            style={styles.applyButton}
+            disabled={!hasAnyFilterSelected}
+          />
         </Pressable>
       </Pressable>
     </Modal>

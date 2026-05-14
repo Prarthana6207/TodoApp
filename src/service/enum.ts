@@ -14,7 +14,7 @@ export const STORAGE_KEYS = {
   filters: 'filters',
 } as const;
 
-export const PAGE_SIZE = 8;
+export const PAGE_SIZE = 10;
 
 export const DEFAULT_FILTERS: FilterState = {
   all: true,

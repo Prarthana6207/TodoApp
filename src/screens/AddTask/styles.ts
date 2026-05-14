@@ -47,6 +47,12 @@ export const styles = StyleSheet.create({
     fontSize: 15,
     marginBottom: 8,
   },
+  errorText: {
+    color: '#FF6B6B',
+    fontSize: 12,
+    marginTop: 8,
+    marginBottom: 16,
+  },
   addButton: {
     marginTop: 'auto',
   },

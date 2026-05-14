@@ -21,6 +21,7 @@ export const useAddTaskViewModal = () => {
   const dispatch = useDispatch();
   const [title, setTitle] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const editableTodo = route.params?.todo as EditTodoItem | undefined;
 
   useEffect(() => {
@@ -45,9 +46,11 @@ export const useAddTaskViewModal = () => {
     const trimmedTitle = title.trim();
 
     if (!trimmedTitle) {
-      Alert.alert('Validation', 'Please enter a todo title.');
+      setError('Please enter a todo title.');
       return;
     }
+
+    setError('');
 
     try {
       setLoading(true);
@@ -76,7 +79,12 @@ export const useAddTaskViewModal = () => {
 
       navigation.goBack();
     } catch {
-      Alert.alert('Error', isEditMode ? 'Unable to update todo. Please try again.' : 'Unable to add todo. Please try again.');
+      Alert.alert(
+        'Error',
+        isEditMode
+          ? 'Unable to update todo. Please try again.'
+          : 'Unable to add todo. Please try again.',
+      );
     } finally {
       setLoading(false);
     }
@@ -90,5 +98,7 @@ export const useAddTaskViewModal = () => {
     actionButtonTitle,
     onPressBack,
     onAddTodo,
+    error,
+    setError,
   };
 };

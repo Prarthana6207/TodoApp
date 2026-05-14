@@ -7,7 +7,19 @@ import images from '../../assets';
 import { styles } from './styles';
 
 const AddTask = () => {
-  const { title, setTitle, loading, pageTitle, actionButtonTitle, onAddTodo, onPressBack } = useAddTaskViewModal();
+  const {
+    title,
+    setTitle,
+    loading,
+    pageTitle,
+    actionButtonTitle,
+    onAddTodo,
+    onPressBack,
+    error,
+    setError,
+  } = useAddTaskViewModal();
+
+  const isButtonDisabled = !title.trim() || !!error || loading;
 
   return (
     <View style={styles.screen}>
@@ -25,15 +37,22 @@ const AddTask = () => {
           placeholder="Enter todo title"
           placeholderTextColor="#7F8697"
           value={title}
-          onChangeText={setTitle}
+          onChangeText={text => {
+            setTitle(text);
+            if (error && text.trim()) {
+              setError('');
+            }
+          }}
           editable={!loading}
         />
+        {error && <Text style={styles.errorText}>{error}</Text>}
 
         <CustomButton
           title={actionButtonTitle}
           loading={loading}
           onPress={onAddTodo}
           style={styles.addButton}
+          disabled={isButtonDisabled}
         />
       </View>
     </View>
